@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Quiz App</title>
+
+  <!-- Supabase JS CDN (v2) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+    }
+
+    .card {
+      background: rgba(0,0,0,0.4);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 12px;
+      text-align: center;
+    }
+
+    .question {
+      font-size: 18px;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .option {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      cursor: pointer;
+      font-size: 16px;
+      transition: transform 0.05s ease, background 0.2s ease;
+    }
+
+    .option:active {
+      transform: scale(0.98);
+    }
+
+    .option:hover {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 14px;
+      opacity: 0.85;
+      text-align: center;
+    }
+
+    .waiting {
+      text-align: center;
+      opacity: 0.9;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="card">
+    <h1>🔥 लाइव क्विज़</h1>
+
+    <div id="waiting" class="waiting">
+      प्रश्न का इंतज़ार हो रहा है...
+    </div>
+
+    <div id="quiz" style="display:none;">
+      <div id="question" class="question"></div>
+      <div id="options" class="options"></div>
+    </div>
+
+    <div id="status" class="status">
+      Supabase से कनेक्ट हो रहा है...
+    </div>
+  </div>
+</div>
+
+<script>
+  // 🔴 अपनी Supabase Details यहाँ डालें
+  const SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
+  const SUPABASE_ANON_KEY = "YOUR_PUBLIC_ANON_KEY";
+
+  const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  const statusEl = document.getElementById("status");
+  const waitingEl = document.getElementById("waiting");
+  const quizEl = document.getElementById("quiz");
+  const questionEl = document.getElementById("question");
+  const optionsEl = document.getElementById("options");
+
+  statusEl.innerText = "रीयल-टाइम चैनल से जुड़ रहे हैं...";
+
+  const channel = supabase.channel("quiz_game_room");
+
+  channel.on(
+    "broadcast",
+    { event: "question" },
+    (payload) => {
+      /*
+        Expected payload format:
+        {
+          question: "भारत की राजधानी क्या है?",
+          options: ["दिल्ली", "मुंबई", "कोलकाता", "चेन्नई"]
+        }
+      */
+
+      const data = payload.payload;
+
+      if (!data || !data.question || !data.options) return;
+
+      waitingEl.style.display = "none";
+      quizEl.style.display = "block";
+
+      questionEl.innerText = data.question;
+      optionsEl.innerHTML = "";
+
+      data.options.forEach((opt, index) => {
+        const btn = document.createElement("div");
+        btn.className = "option";
+        btn.innerText = `${index + 1}. ${opt}`;
+        btn.onclick = () => {
+          alert("आपने चुना: " + opt);
+        };
+        optionsEl.appendChild(btn);
+      });
+    }
+  );
+
+  channel.subscribe((status) => {
+    if (status === "SUBSCRIBED") {
+      statusEl.innerText = "🟢 लाइव क्विज़ से कनेक्ट हो गए";
+    }
+  });
+</script>
+
+</body>
+</html>
